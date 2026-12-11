@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <button id="hide" title="Hide or show the description">–</button>
 <h1>3D view of the façade estimates</h1>
 <div id="desc"><p>Buildings of the 3D city model PLATEAU (LOD1) in four districts of about 3 km × 3 km, with no vertical exaggeration. Each façade is colored by its estimate in height bands around the nine calculation heights (1.5 to 50 m). Zoom in to see each façade by height; zoomed out, each building takes one color. Drag to move; right-drag or two-finger drag to rotate and tilt. <a href="./">2D map of the seven cities</a></p></div>
-<div class="row"><label><input type="radio" name="v" value="noise" checked> Nighttime road noise (<i>L</i><sub>night</sub>)</label><br><label><input type="radio" name="v" value="sun"> Winter-solstice direct sunlight</label></div>
+<div class="row"><label><input type="radio" name="v" value="sun" checked> Winter-solstice direct sunlight</label><br><label><input type="radio" name="v" value="noise"> Nighttime road noise (<i>L</i><sub>night</sub>)</label></div>
 <div class="row btns" id="areas"></div>
 </div>
 <div id="leg" class="panel"></div>
@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 const HS=[1.5,4,7.5,10.5,13.5,18,25.5,36,50], EDGE=[0,3,6,9,12,15.75,21.75,30.75,43,1e9];   // height bands around the calculation heights
 const PAL={noise:{c:['#f2f0e6','#fee8a0','#fdc46b','#f58b4c','#d9442f','#8f1023'],b:[45,50,55,60,65],lab:['<45','45–50','50–55','55–60','60–65','≥65'],t:'Nighttime noise at each façade (dB)'},
  sun:{c:['#3b4a5a','#5d7a8c','#8fb0b8','#cfdcc0','#f4e7a1','#f6c945','#e89a12'],b:[1e-6,1,2,3,4,5],lab:['0','0–1','1–2','2–3','3–4','4–5','≥5'],t:'Direct sunlight at each façade on the winter solstice (hours)'}};
-let V='noise', CUR=-1;
+let V='sun', CUR=-1;
 const col=(k,x)=>{const p=PAL[k];let i=0;while(i<p.b.length&&x>=p.b[i])i++;return p.c[i]};
 const map=new maplibregl.Map({container:'map',style:{version:8,sources:{gsi:{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],tileSize:256,maxzoom:18,
   attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">GSI Tiles</a> | Buildings: <a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">PLATEAU</a> (MLIT), processed by the author'}},
@@ -72,8 +72,8 @@ function show(ai){if(ai===CUR)return;document.getElementById('busy').style.displ
 function legend(){const p=PAL[V];document.getElementById('leg').innerHTML='<div class="t">'+p.t+'</div>'+p.c.map((c,i)=>'<div><i style="background:'+c+'"></i>'+p.lab[i]+'</div>').join('')+'<div><i style="background:#9a9a9a"></i>no value</div><div><i style="background:#d7d7d7"></i>roof</div><div class="n">Zoomed out, each building takes the color of its '+(V==='noise'?'loudest':'south')+' façade at 4 m.</div>'}
 map.on('load',()=>{
  map.addSource('wn',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('ws',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('roofs',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'roofs',type:'fill-extrusion',source:'roofs',paint:{'fill-extrusion-color':roofCol('noise'),'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':1}});
- for(const [id,k] of [['wn','noise'],['ws','sun']])map.addLayer({id,type:'fill-extrusion',source:id,minzoom:ZW,layout:{visibility:k==='noise'?'visible':'none'},paint:{'fill-extrusion-color':colExpr(k),'fill-extrusion-height':['get','hi'],'fill-extrusion-base':['get','lo'],'fill-extrusion-opacity':1}});
+ map.addLayer({id:'roofs',type:'fill-extrusion',source:'roofs',paint:{'fill-extrusion-color':roofCol(V),'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':1}});
+ for(const [id,k] of [['wn','noise'],['ws','sun']])map.addLayer({id,type:'fill-extrusion',source:id,minzoom:ZW,layout:{visibility:k===V?'visible':'none'},paint:{'fill-extrusion-color':colExpr(k),'fill-extrusion-height':['get','hi'],'fill-extrusion-base':['get','lo'],'fill-extrusion-opacity':1}});
  show(0);legend()});
 document.querySelectorAll('input[name=v]').forEach(r=>r.onchange=()=>{V=r.value;map.setLayoutProperty('wn','visibility',V==='noise'?'visible':'none');map.setPaintProperty('roofs','fill-extrusion-color',roofCol(V));map.setLayoutProperty('ws','visibility',V==='sun'?'visible':'none');legend()});
 map.on('click','roofs',e=>{if(map.getZoom()>=ZW)return;const p=e.features[0].properties;new maplibregl.Popup().setLngLat(e.lngLat).setHTML('<b>Building</b>, height '+p.h+' m<br>Loudest façade at 4 m: '+(p.vn<0?'–':(p.vn/10).toFixed(1)+' dB')+'<br>South façade at 4 m: '+(p.vs<0?'–':(p.vs/60).toFixed(2)+' h')+'<br><small>Zoom in to see each façade</small>').addTo(map)});

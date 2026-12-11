@@ -34,7 +34,7 @@ table.v{border-collapse:collapse;font-size:12px}table.v td,table.v th{padding:1p
 <div id="desc">
 <p>Model estimates for each building of the 3D city model PLATEAU (LOD1). Zoomed out, the map shows cells of about 100 m; in the four districts below, it shows every façade of every building at the selected height. Click a cell or a building for its values. <a href="3d.html">3D view of the four districts</a></p>
 </div>
-<div class="row"><label><input type="radio" name="v" value="noise" checked> Nighttime road noise (<i>L</i><sub>night</sub>)</label><br><label><input type="radio" name="v" value="sun"> Winter-solstice direct sunlight</label></div>
+<div class="row"><label><input type="radio" name="v" value="sun" checked> Winter-solstice direct sunlight</label><br><label><input type="radio" name="v" value="noise"> Nighttime road noise (<i>L</i><sub>night</sub>)</label></div>
 <div class="row">Height of the façade values: <select id="hsel"></select></div>
 <div class="row btns" id="cities"></div>
 <div class="row btns" id="areas"></div>
@@ -51,7 +51,7 @@ const PAL={noise:{c:['#f2f0e6','#fee8a0','#fdc46b','#f58b4c','#d9442f','#8f1023'
   title:{grid:'Noisiest façade of each building at 4 m: median in the cell (dB)',bld:'Nighttime noise at each façade (dB)'}},
  sun:{c:['#3b4a5a','#5d7a8c','#8fb0b8','#cfdcc0','#f4e7a1','#f6c945','#e89a12'],b:[1e-6,1,2,3,4,5],lab:['0','0–1','1–2','2–3','3–4','4–5','≥5'],unit:'h',
   title:{grid:'South façade of each building at 4 m: median in the cell (hours)',bld:'Direct sunlight at each façade on the winter solstice (hours)'}}};
-let V='noise', HJ=1;
+let V='sun', HJ=1;
 const col=(k,x)=>{const p=PAL[k];let i=0;while(i<p.b.length&&x>=p.b[i])i++;return p.c[i]};
 const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([35.69,139.70],11);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
