@@ -1,0 +1,6 @@
+data/
+inputs/
+work/
+figs/
+__pycache__/
+*.pyc

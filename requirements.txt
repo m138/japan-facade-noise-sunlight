@@ -1,0 +1,11 @@
+pandas>=2.0
+numpy
+pyarrow
+geopandas
+shapely>=2.0
+pyproj
+scipy
+rasterio
+lxml
+matplotlib
+pillow

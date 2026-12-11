@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "japan-facade-noise-sunlight: façade-level nighttime road traffic noise, winter-solstice sunlight, and openness from 3D city models (PLATEAU) for seven Japanese cities"
+authors:
+  - family-names: Matsushita
+    given-names: Daisuke
+    orcid: "https://orcid.org/0000-0002-6765-9366"
+license: MIT
+repository-code: "https://github.com/m138/japan-facade-noise-sunlight"
+version: "1.0.0"
+date-released: "2026-12-11"
+references:
+  - type: dataset
+    title: "Façade-level estimates of nighttime road traffic noise, winter-solstice sunlight, and openness for 4.9 million buildings in seven Japanese cities (PLATEAU, LOD1)"
+    authors:
+      - family-names: Matsushita
+        given-names: Daisuke
+    doi: "10.5281/zenodo.24858327"

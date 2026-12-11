@@ -1,0 +1,25 @@
+# Data sources
+
+| Data | Source and terms | Use | In this repository |
+|---|---|---|---|
+| 3D city model PLATEAU, building models (CityGML; footprints `lod0RoofEdge` or `lod0FootPrint`, `measuredHeight`, `storeysAboveGround`) of Sapporo City (fiscal year 2020), Sendai City (2024), the 23 wards of Tokyo (2025, one data set per ward), Nagoya City (2022), Osaka City (2025), Hiroshima City (2024), and Fukuoka City (2024) | Ministry of Land, Infrastructure, Transport and Tourism (MLIT), Project PLATEAU, https://www.mlit.go.jp/plateau/open-data/ ; published at the G-Spatial Information Center (https://www.geospatial.jp/); downloaded in December 2026 through the PLATEAU data catalog (`https://api.plateauview.mlit.go.jp/datacatalog/citygml/<municipality code>-latest/`). PLATEAU Site Policy (Public Data License, Version 1.0) | Façades, screening of noise, sunlight, openness | No. The scripts download them. The footprints and heights that were used are in the Zenodo tables |
+| 2021 Road Traffic Census, section geometry and traffic volumes (`traffic_census_2021_converted.parquet`) | MLIT, https://www.mlit.go.jp/road/census/r3/ (Public Data License, Version 1.0); converted file from https://github.com/shiwaku/mlit-road-traffic-census-converter (release data-v1, MIT License) | Sources of the noise model | No |
+| 2021 Road Traffic Census, hourly traffic volumes of Osaka Prefecture (`census27.csv`; `zkntrf27.csv` converted to UTF-8) | MLIT, Road Bureau | Nighttime share of traffic | No |
+| Matches of the nationwide noise estimate with roadside measurements (`national_validation_points.csv`) | Written by `src/validate_national.py` of the nationwide noise model, https://github.com/m138/japan-night-road-noise , from the continuous monitoring of road traffic noise (Ministry of the Environment; obtained from Environmental GIS Plus, National Institute for Environmental Studies) | Bias correction by region and by road type | No |
+| Overture Maps transportation theme, release 2026-11-18.0 | Overture Maps Foundation, https://docs.overturemaps.org/ ; Open Database License (ODbL) v1.0; contains OpenStreetMap data | Tunnel sections of expressways in Sapporo, Sendai, Nagoya, Hiroshima, and Fukuoka | Only the 579 road segments with a tunnel flag: `1_facade_noise/tunnels7.parquet` (ODbL v1.0) |
+| Municipal boundaries (`municipalities_v4.gpkg`) | `municipalities.gpkg` written by `src/export_areas.py` of the nationwide noise model from the small-area boundaries of the 2020 Population Census (e-Stat, Statistics Bureau of Japan) | Clipping of the city-wide 3D views to the city area | No. Save it as `data/admin/municipalities_v4.gpkg` |
+| Climatological normals 1991–2020 | Japan Meteorological Agency, https://www.data.jma.go.jp/stats/etrn/index.php | Comparison of the seven cities | No |
+| Natural Earth, Admin 0 – countries (1:50m) | https://www.naturalearthdata.com/ (public domain) | Location map (`6_figures/compose7h_en.py`) | No. Place the GeoJSON file at `6_figures/basemap/ne_50m_admin_0_countries.geojson` |
+| LIFULL HOME'S Dataset (posting period data of rentals and sales) | LIFULL Co., Ltd., provided through the Informatics Research Data Repository, National Institute of Informatics (IDR), https://doi.org/10.32130/idr.6.4 | Asking rents, listing durations, building locations, floors, window orientations | No. It cannot be redistributed |
+
+The inputs of the noise model in the second to fourth rows are the files in the data folder of the nationwide noise model after its `get_data.sh` and `run_all.sh` have been run. Copy or link that folder as `inputs/`. `run_all.sh` also writes `municipalities.gpkg` to its output folder.
+
+## Attribution for the estimates and maps
+
+Source: Ministry of Land, Infrastructure, Transport and Tourism, PLATEAU website (https://www.mlit.go.jp/plateau/). The estimates and maps were created by the author by processing the 3D city models (Project PLATEAU) of Sapporo City (fiscal year 2020), Sendai City (2024), the 23 wards of Tokyo (2025), Nagoya City (2022), Osaka City (2025), Hiroshima City (2024), and Fukuoka City (2024) (Ministry of Land, Infrastructure, Transport and Tourism, https://www.mlit.go.jp/plateau/open-data/). They were made by the author, not by the Ministry. The PLATEAU data are used under the PLATEAU Site Policy (https://www.mlit.go.jp/plateau/site-policy/; Public Data License, Version 1.0, compatible with CC BY 4.0).
+
+出典：国土交通省 PLATEAUウェブサイト（https://www.mlit.go.jp/plateau/ ）。「3D都市モデル（Project PLATEAU）札幌市（2020年度）」「同 仙台市（2024年度）」「同 東京都23区の各区（2025年度）」「同 名古屋市（2022年度）」「同 大阪市（2025年度）」「同 広島市（2024年度）」「同 福岡市（2024年度）」（国土交通省）（https://www.mlit.go.jp/plateau/open-data/ ）を加工して作成。
+
+Traffic volumes: 2021 Road Traffic Census (Ministry of Land, Infrastructure, Transport and Tourism, https://www.mlit.go.jp/road/census/r3/), processed by the author.
+
+Tunnel sections of expressways in five cities: Overture Maps transportation theme, release 2026-11-18.0. © OpenStreetMap contributors, Overture Maps Foundation. Open Database License (ODbL) v1.0, https://opendatacommons.org/licenses/odbl/1-0/.
