@@ -1,4 +1,4 @@
-# Data for the 3D view (docs/3d.html): every building of Tokyo (23 wards) and Osaka in tiles of about 500 m,
+# Data for the 3D view (docs/3d.html): every building of the seven cities in tiles of about 500 m,
 # with the footprint and the values by façade orientation (8) and height (9) from the Zenodo tables.
 # usage: python web_tiles3d.py TABLE_DIR OUT_DIR
 # Binary tile t3/{city}/{ix}_{iy}.bin.gz (gzip; little-endian), one record per building:
@@ -9,8 +9,9 @@ import sys, os, json, struct, gzip, numpy as np, pandas as pd, shapely
 D, OUT = sys.argv[1], sys.argv[2]
 DLON, DLAT = 0.0055, 0.0045          # about 500 m x 500 m
 NONE = 65535
+CITIES = ('sapporo', 'sendai', 'tokyo23', 'nagoya', 'osaka', 'hiroshima', 'fukuoka')
 idx = {'dlon': DLON, 'dlat': DLAT, 'cities': {}}
-for c in ('tokyo23', 'osaka'):
+for c in CITIES:
     B = pd.read_parquet(f'{D}/{c}_bldg.parquet', columns=['gid', 'lon', 'lat', 'height', 'wkb']).drop_duplicates('gid').reset_index(drop=True)
     hc = [f'L1_dir{k}_h{j}' for k in range(1, 9) for j in range(9)]; sc = [f'sun_d{k}_h{j}' for k in range(1, 9) for j in range(9)]
     H = pd.read_parquet(f'{D}/{c}_bldgH.parquet', columns=['gid'] + hc).drop_duplicates('gid').set_index('gid').reindex(B.gid)

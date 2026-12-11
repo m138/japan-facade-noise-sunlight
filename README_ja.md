@@ -25,7 +25,7 @@
 
 **対話型の地図：https://m138.github.io/japan-facade-noise-sunlight/**（7都市の約100 mの区画ごとの値と、東京・大阪の4地区のすべての建物の外壁面ごとの値。高さを選べます）
 
-**3D表示：https://m138.github.io/japan-facade-noise-sunlight/3d.html**（23区と大阪市のPLATEAUのすべての建物を立体で表示し、外壁面を高さの段ごとに値で塗り分けたもの）
+**3D表示：https://m138.github.io/japan-facade-noise-sunlight/3d.html**（7都市のPLATEAUのすべての建物を立体で表示し、外壁面を高さの段ごとに値で塗り分けたもの）
 
 ![大阪市：外壁面の夜間騒音と冬至の日照の推計](maps/osaka.png)
 

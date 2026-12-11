@@ -27,7 +27,7 @@ Noise was calculated for buildings with a footprint of 10 m² or more.
 
 **Interactive map: https://m138.github.io/japan-facade-noise-sunlight/** (cells of about 100 m in the seven cities; every façade of every building in four districts of Tokyo and Osaka, at a selected height)
 
-**3D view: https://m138.github.io/japan-facade-noise-sunlight/3d.html** (every PLATEAU building of Tokyo (23 wards) and Osaka in 3D, with each façade colored by height band; the buildings are read in tiles of about 500 m around the view)
+**3D view: https://m138.github.io/japan-facade-noise-sunlight/3d.html** (every PLATEAU building of the seven cities in 3D, with each façade colored by height band; the buildings are read in tiles of about 500 m around the view)
 
 ![Tokyo (23 wards): estimated façade nighttime noise and winter-solstice sunlight](maps/tokyo.png)
 

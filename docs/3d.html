@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="ctl" class="panel">
 <button id="hide" title="Hide or show the description">–</button>
 <h1>3D view of the façade estimates</h1>
-<div id="desc"><p>Every building of the 3D city model PLATEAU (LOD1) in Tokyo (23 wards) and Osaka, with no vertical exaggeration. Close up, each façade is colored by its estimate in height bands around the nine calculation heights (1.5 to 50 m); a little farther out, each building takes one color; zoomed out, cells of about 100 m are shown. Drag to move; right-drag or two-finger drag to rotate and tilt. Click a façade or a building for its values. <a href="./">2D map of the seven cities</a></p></div>
+<div id="desc"><p>Every building of the 3D city model PLATEAU (LOD1) in seven Japanese cities (Sapporo, Sendai, Tokyo (23 wards), Nagoya, Osaka, Hiroshima, and Fukuoka), with no vertical exaggeration. Close up, each façade is colored by its estimate in height bands around the nine calculation heights (1.5 to 50 m); a little farther out, each building takes one color; zoomed out, cells of about 100 m are shown. Drag to move; right-drag or two-finger drag to rotate and tilt. Click a façade or a building for its values. <a href="./">2D map of the seven cities</a></p></div>
 <div class="row"><label><input type="radio" name="v" value="sun" checked> Winter-solstice direct sunlight</label><br><label><input type="radio" name="v" value="noise"> Nighttime road noise (<i>L</i><sub>night</sub>)</label></div>
 <div class="row btns" id="areas"></div>
 </div>
@@ -68,8 +68,8 @@ function parse(buf,ix,iy){const dv=new DataView(buf),x0=ix*T3.dlon,y0=iy*T3.dlat
 // features of one tile, built once: roofs (one color per building when zoomed out) and façade strips cut into height bands
 function roofs(B){const R=[];
  for(const b of B){const n=b.xs.length,xs=b.xs,ys=b.ys,h=b.h;
-  // a little farther out, the whole building takes one color: the loudest façade (noise) or the south façade (sunlight), at 4 m
-  let mn=-1;for(let k=0;k<8;k++)mn=Math.max(mn,b.N[k*9+1]);let ms=b.S[4*9+1];if(ms<0)ms=b.S[4*9];
+  // a little farther out, the whole building takes one color: the loudest façade (noise) or the sunniest façade (sunlight), at 4 m
+  let mn=-1,ms=-1;for(let k=0;k<8;k++){mn=Math.max(mn,b.N[k*9+1]);ms=Math.max(ms,b.S[k*9+1]>=0?b.S[k*9+1]:b.S[k*9])}
   const ring=[];for(let i=0;i<n;i++)ring.push([xs[i],ys[i]]);ring.push([xs[0],ys[0]]);
   R.push({type:'Feature',properties:{h,cn:cls('n',mn),cs:cls('s',ms),vn:mn,vs:ms},geometry:{type:'Polygon',coordinates:[ring]}})}
  return R}
@@ -100,22 +100,22 @@ function near(lon,lat,r){const out=[],kx=111320*Math.cos(lat*Math.PI/180),ky=110
  return out.sort((a,b)=>a.d-b.d)}
 const empty={type:'FeatureCollection',features:[]};let seq=0;
 async function update(){const my=++seq,z=map.getZoom();document.getElementById('zoomhint').style.display='none';
- if(z<ZB){for(const id of ['roofs','wn','ws'])map.getSource(id).setData(empty);const inCity=near(map.getCenter().lng,map.getCenter().lat,3000).length>0;
+ if(z<ZB){for(const id of ['roofs','far','wn','ws'])map.getSource(id).setData(empty);const inCity=near(map.getCenter().lng,map.getCenter().lat,3000).length>0;
   document.getElementById('zoomhint').style.display=inCity&&z>=12.5?'block':'none';return}
- const ce=map.getCenter(),T=near(ce.lng,ce.lat,RB);if(!T.length){for(const id of ['roofs','wn','ws'])map.getSource(id).setData(empty);return}
+ const ce=map.getCenter(),T=near(ce.lng,ce.lat,RB);if(!T.length){for(const id of ['roofs','far','wn','ws'])map.getSource(id).setData(empty);return}
  const miss=T.filter(t=>!cache.has(t.c+'/'+t.ix+'_'+t.iy));if(miss.length)document.getElementById('busy').style.display='block';
  const got=await Promise.all(T.map(t=>getTile(t.c,t.ix,t.iy)));if(my!==seq)return;
- const R=[],WN=[],WS=[],keep=new Map();
- got.forEach((g,i)=>{if(!g)return;const key=T[i].c+'/'+T[i].ix+'_'+T[i].iy,f=FC.get(key)||{};if(!f.R)f.R=roofs(g);R.push(...f.R);
-  if(T[i].d<=RW&&z>=ZW-0.5){if(!f.W)f.W=walls(g);WN.push(...f.W.WN);WS.push(...f.W.WS)}keep.set(key,f)});
+ const R=[],F=[],WN=[],WS=[],keep=new Map();
+ got.forEach((g,i)=>{if(!g)return;const key=T[i].c+'/'+T[i].ix+'_'+T[i].iy,f=FC.get(key)||{};if(!f.R)f.R=roofs(g);
+  if(T[i].d<=RW&&z>=ZW-0.5){R.push(...f.R);if(!f.W)f.W=walls(g);WN.push(...f.W.WN);WS.push(...f.W.WS)}else F.push(...f.R);keep.set(key,f)});   // façades near the center; farther, buildings in one color
  FC=keep;   // features are kept only for the tiles in view
- map.getSource('roofs').setData({type:'FeatureCollection',features:R});map.getSource('wn').setData({type:'FeatureCollection',features:WN});map.getSource('ws').setData({type:'FeatureCollection',features:WS});
+ map.getSource('roofs').setData({type:'FeatureCollection',features:R});map.getSource('far').setData({type:'FeatureCollection',features:F});map.getSource('wn').setData({type:'FeatureCollection',features:WN});map.getSource('ws').setData({type:'FeatureCollection',features:WS});
  document.getElementById('busy').style.display='none'}
 let timer=null;const later=()=>{clearTimeout(timer);timer=setTimeout(update,250)};
 
-// ---------- cells of about 100 m (the 2D map's data) for Tokyo and Osaka when zoomed out ----------
+// ---------- cells of about 100 m (the 2D map's data) when zoomed out ----------
 const GI={};
-function gridImages(){return Promise.all(['tokyo23','osaka'].map(k=>new Promise(res=>{const g=GRID[k],im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+function gridImages(){return Promise.all(Object.keys(GRID).map(k=>new Promise(res=>{const g=GRID[k],im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
   const d=x.getImageData(0,0,im.width,im.height).data;GI[k]={g,w:im.width,h:im.height,d,url:{}};
   for(const v of ['noise','sun']){const o=x.createImageData(im.width,im.height);for(let i=0;i<im.width*im.height;i++){const r=v==='noise'?d[4*i]:d[4*i+1];if(!r)continue;const val=v==='noise'?35+r/5:(r-1)/30;const h=col(v,val);
    o.data[4*i]=parseInt(h.slice(1,3),16);o.data[4*i+1]=parseInt(h.slice(3,5),16);o.data[4*i+2]=parseInt(h.slice(5,7),16);o.data[4*i+3]=230}
@@ -127,23 +127,24 @@ function setGrid(){for(const k in GI){const g=GI[k].g,coords=[[g.west,g.north],[
  if(map.getSource(id))map.getSource(id).updateImage({url:GI[k].url[V],coordinates:coords});
  else{map.addSource(id,{type:'image',url:GI[k].url[V],coordinates:coords});map.addLayer({id,type:'raster',source:id,maxzoom:ZB,paint:{'raster-opacity':0.85,'raster-resampling':'nearest','raster-fade-duration':0}},'roofs')}}}
 
-function legend(){const p=PAL[V];document.getElementById('leg').innerHTML='<div class="t">'+p.t+'</div>'+p.c.map((c,i)=>'<div><i style="background:'+c+'"></i>'+p.lab[i]+'</div>').join('')+'<div><i style="background:#9a9a9a"></i>no value</div><div><i style="background:#d7d7d7"></i>roof</div><div class="n">A little farther out, each building takes the color of its '+(V==='noise'?'loudest':'south')+' façade at 4 m; zoomed out, cells of about 100 m show the median of the buildings at 4 m ('+(V==='noise'?'loudest':'south')+' façade).</div>'}
+function legend(){const p=PAL[V];document.getElementById('leg').innerHTML='<div class="t">'+p.t+'</div>'+p.c.map((c,i)=>'<div><i style="background:'+c+'"></i>'+p.lab[i]+'</div>').join('')+'<div><i style="background:#9a9a9a"></i>no value</div><div><i style="background:#d7d7d7"></i>roof</div><div class="n">A little farther out, each building takes the color of its '+(V==='noise'?'loudest':'sunniest')+' façade at 4 m; zoomed out, cells of about 100 m show the median of the buildings at 4 m ('+(V==='noise'?'loudest':'south')+' façade).</div>'}
 map.on('load',()=>{
- for(const id of ['roofs','wn','ws'])map.addSource(id,{type:'geojson',data:empty});
+ for(const id of ['roofs','far','wn','ws'])map.addSource(id,{type:'geojson',data:empty});
+ map.addLayer({id:'far',type:'fill-extrusion',source:'far',minzoom:ZB,paint:{'fill-extrusion-color':colExpr(V,V==='noise'?'cn':'cs'),'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':1}});
  map.addLayer({id:'roofs',type:'fill-extrusion',source:'roofs',minzoom:ZB,paint:{'fill-extrusion-color':roofCol(V),'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':1}});
  for(const [id,k] of [['wn','noise'],['ws','sun']])map.addLayer({id,type:'fill-extrusion',source:id,minzoom:ZW,layout:{visibility:k===V?'visible':'none'},paint:{'fill-extrusion-color':colExpr(k),'fill-extrusion-height':['get','hi'],'fill-extrusion-base':['get','lo'],'fill-extrusion-opacity':1}});
  gridImages().then(setGrid);legend();
  if(!('DecompressionStream' in window)){document.getElementById('busy').textContent='This browser cannot read the building files. Please use a recent browser.';document.getElementById('busy').style.display='block';return}
  update();map.on('moveend',later)});
-document.querySelectorAll('input[name=v]').forEach(r=>r.onchange=()=>{V=r.value;map.setLayoutProperty('wn','visibility',V==='noise'?'visible':'none');map.setLayoutProperty('ws','visibility',V==='sun'?'visible':'none');map.setPaintProperty('roofs','fill-extrusion-color',roofCol(V));if(Object.keys(GI).length)setGrid();legend()});
+document.querySelectorAll('input[name=v]').forEach(r=>r.onchange=()=>{V=r.value;map.setLayoutProperty('wn','visibility',V==='noise'?'visible':'none');map.setLayoutProperty('ws','visibility',V==='sun'?'visible':'none');map.setPaintProperty('roofs','fill-extrusion-color',roofCol(V));map.setPaintProperty('far','fill-extrusion-color',colExpr(V,V==='noise'?'cn':'cs'));if(Object.keys(GI).length)setGrid();legend()});
 const pop=(ll,html)=>new maplibregl.Popup().setLngLat(ll).setHTML(html).addTo(map);
 map.on('click',e=>{if(map.getZoom()>=ZB)return;const g=gridAt(e.lngLat);if(!g)return;pop(e.lngLat,'<b>'+g.city+'</b>, cell of about 100 m ('+g.n+(g.n>=255?'+':'')+' buildings)<br>Median loudest façade at 4 m: '+(g.noise==null?'–':g.noise.toFixed(1)+' dB')+'<br>Median south façade at 4 m: '+(g.sun==null?'–':g.sun.toFixed(2)+' h'))});
-map.on('click','roofs',e=>{if(map.getZoom()>=ZW)return;const p=e.features[0].properties;pop(e.lngLat,'<b>Building</b>, height '+p.h+' m<br>Loudest façade at 4 m: '+(p.vn<0?'–':(p.vn/10).toFixed(1)+' dB')+'<br>South façade at 4 m: '+(p.vs<0?'–':(p.vs/60).toFixed(2)+' h')+'<br><small>Zoom in to see each façade</small>')});
+for(const id of ['roofs','far'])map.on('click',id,e=>{if(id==='roofs'&&map.getZoom()>=ZW)return;const p=e.features[0].properties;pop(e.lngLat,'<b>Building</b>, height '+p.h+' m<br>Loudest façade at 4 m: '+(p.vn<0?'–':(p.vn/10).toFixed(1)+' dB')+'<br>Sunniest façade at 4 m: '+(p.vs<0?'–':(p.vs/60).toFixed(2)+' h')+'<br><small>Zoom in to see each façade</small>')});
 for(const id of ['wn','ws']){map.on('click',id,e=>{const p=e.features[0].properties,nz=id==='wn',f=x=>nz?(x/10).toFixed(1)+' dB':(x/60).toFixed(2)+' h',hz=HS[p.q0]+(p.q1>p.q0?'–'+HS[p.q1]:'');
  pop(e.lngLat,'<b>'+ORI[p.k]+' façade</b>, '+(+p.lo).toFixed(1)+'–'+(+p.hi).toFixed(1)+' m<br>'+(nz?'Noise':'Sunlight')+' at '+hz+' m: '+(p.v0<0?'–':(p.v0===p.v1?f(p.v0):f(p.v0)+' to '+f(p.v1)))+'<br><small>Building height '+p.bh+' m</small>')});
  map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')}
 const PLACES=[['Tokyo, residential area around 35.711° N, 139.724° E',139.72428,35.711121,16.3],['Tokyo, west side of Shinjuku station',139.6935,35.6905,16.3],['Osaka, Umeda',135.496,34.7025,16.3],['Osaka, Namba',135.501,34.6655,16.3],
- ['Tokyo (23 wards), whole',139.74,35.68,11],['Osaka, whole',135.49,34.675,11.6]];
+ ...Object.values(GRID).map(g=>[g.name+', whole',(g.west+g.east)/2,(g.south+g.north)/2,11])];
 const ab=document.getElementById('areas');ab.innerHTML='Go to: ';PLACES.forEach(([n,x,y,z])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>map.jumpTo({center:[x,y],zoom:z,pitch:z>14?60:30,bearing:z>14?-20:0});ab.appendChild(b)});
 document.getElementById('hide').onclick=()=>{const d=document.getElementById('desc');const s=d.style.display==='none';d.style.display=s?'':'none';document.getElementById('hide').textContent=s?'–':'+'};
 if(window.innerWidth<600){document.getElementById('desc').style.display='none';document.getElementById('hide').textContent='+'}
