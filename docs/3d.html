@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 #ctl{top:10px;left:10px;max-width:330px}
 #ctl h1{font-size:15px;margin:0 0 6px}#ctl p{margin:4px 0;font-size:12px;color:#444;line-height:1.4}
 .row{margin:7px 0}.btns button{font-size:12px;margin:2px 2px 0 0;padding:2px 6px;border:1px solid #bbb;background:#fafafa;border-radius:3px;cursor:pointer}
-#leg{bottom:30px;left:10px;font-size:12px}#leg .t{font-weight:600;margin-bottom:4px}
+#leg{bottom:30px;left:10px;font-size:12px}#leg .t{font-weight:600;margin-bottom:4px}#leg .n{max-width:210px;color:#555;margin-top:4px}
 #leg i{display:inline-block;width:16px;height:12px;margin-right:5px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15)}
 #hide{position:absolute;right:6px;top:4px;border:0;background:none;font-size:16px;cursor:pointer;color:#666}
 #busy{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;display:none}
@@ -24,14 +24,14 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="ctl" class="panel">
 <button id="hide" title="Hide or show the description">–</button>
 <h1>3D view of the façade estimates</h1>
-<div id="desc"><p>Buildings of the 3D city model PLATEAU (LOD1) in four districts, with no vertical exaggeration. Each façade is colored by its estimate in height bands around the nine calculation heights (1.5 to 50 m). Drag to move; right-drag or two-finger drag to rotate and tilt. <a href="./">2D map of the seven cities</a></p></div>
+<div id="desc"><p>Buildings of the 3D city model PLATEAU (LOD1) in four districts of about 3 km × 3 km, with no vertical exaggeration. Each façade is colored by its estimate in height bands around the nine calculation heights (1.5 to 50 m). Zoom in to see each façade by height; zoomed out, each building takes one color. Drag to move; right-drag or two-finger drag to rotate and tilt. <a href="./">2D map of the seven cities</a></p></div>
 <div class="row"><label><input type="radio" name="v" value="noise" checked> Nighttime road noise (<i>L</i><sub>night</sub>)</label><br><label><input type="radio" name="v" value="sun"> Winter-solstice direct sunlight</label></div>
 <div class="row btns" id="areas"></div>
 </div>
 <div id="leg" class="panel"></div>
-<div id="busy" class="panel">Building the 3D model…</div>
+<div id="busy" class="panel">Loading the district…</div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin=""></script>
-<script src="blocks_data.js"></script>
+<script src="d3/index.js"></script>
 <script>
 'use strict';
 const HS=[1.5,4,7.5,10.5,13.5,18,25.5,36,50], EDGE=[0,3,6,9,12,15.75,21.75,30.75,43,1e9];   // height bands around the calculation heights
@@ -44,29 +44,43 @@ const map=new maplibregl.Map({container:'map',style:{version:8,sources:{gsi:{typ
   layers:[{id:'bg',type:'background',paint:{'background-color':'#e8e8e8'}},{id:'gsi',type:'raster',source:'gsi'}]},center:[139.7243,35.7111],zoom:16.3,pitch:60,bearing:-20,maxPitch:80});
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
 // walls: a strip 0.8 m wide outside each façade edge of 2 m or longer, cut into height bands; the band takes the value at its calculation height
-function build(ai){const a=BLOCKS[ai];const kx=111320*Math.cos(a.south*Math.PI/180),ky=110940;const W=[],R=[];
+function build(ai){const a=D3[ai];const kx=111320*Math.cos(a.south*Math.PI/180),ky=110940;const WN=[],WS=[],R=[];
  for(const b of a.b){const n=b[0].length/2,xs=b[0].slice(0,n).map(v=>a.west+v/1e6),ys=b[0].slice(n).map(v=>a.south+v/1e6),h=b[1];
-  R.push({type:'Feature',properties:{h},geometry:{type:'Polygon',coordinates:[xs.map((x,i)=>[x,ys[i]]).concat([[xs[0],ys[0]]])]}});
+  // zoomed out, the whole building takes one color: the loudest façade (noise) or the south façade (sunlight), at 4 m
+  let mn=-1;if(b[2].length)for(let k=0;k<8;k++)mn=Math.max(mn,b[2][k*9+1]);let ms=-1;if(b[3].length){ms=b[3][4*9+1];if(ms<0)ms=b[3][4*9]}
+  R.push({type:'Feature',properties:{h,cn:cls('n',mn),cs:cls('s',ms),vn:mn,vs:ms},geometry:{type:'Polygon',coordinates:[xs.map((x,i)=>[x,ys[i]]).concat([[xs[0],ys[0]]])]}});
   for(let i=0;i<n;i++){const j=(i+1)%n;const ex=(xs[j]-xs[i])*kx,ey=(ys[j]-ys[i])*ky,l=Math.hypot(ex,ey);if(l<2)continue;
    const nx=ey/l,ny=-ex/l,k=Math.round(((Math.atan2(nx,ny)*180/Math.PI+360)%360)/45)%8,ox=nx*0.8/kx,oy=ny*0.8/ky;
    const poly=[[xs[i],ys[i]],[xs[j],ys[j]],[xs[j]+ox,ys[j]+oy],[xs[i]+ox,ys[i]+oy],[xs[i],ys[i]]];
-   for(let q=0;q<9;q++){const lo=EDGE[q],hi=Math.min(EDGE[q+1],h);if(lo>=h)break;
-    let L=b[2].length?b[2][k*9+q]:-1;let S=-1;if(b[3].length){let qq=q;while(qq>=0&&(S=b[3][k*9+qq])<0)qq--}
-    W.push({type:'Feature',properties:{lo,hi,n:L<0?null:L/10,s:S<0?null:S/60,cn:L<0?'#9a9a9a':col('noise',L/10),cs:S<0?'#9a9a9a':col('sun',S/60),hz:HS[q],o:['N','NE','E','SE','S','SW','W','NW'][k],bh:h},geometry:{type:'Polygon',coordinates:[poly]}})}}}
- return {walls:{type:'FeatureCollection',features:W},roofs:{type:'FeatureCollection',features:R}}}
+   // consecutive height bands in the same color class are joined into one piece (separately for noise and sunlight)
+   for(const [key,arr,out] of [['n',b[2],WN],['s',b[3],WS]]){let cur=null;
+    for(let q=0;q<9;q++){const lo=EDGE[q],hi=Math.min(EDGE[q+1],h);if(lo>=h)break;
+     let v=-1;if(arr.length){let qq=q;while(qq>=0&&(v=arr[k*9+qq])<0){if(key==='n')break;qq--}}
+     const c=cls(key,v);
+     if(cur&&cur.properties.c===c){cur.properties.hi=hi;cur.properties.v1=Math.max(cur.properties.v1,v);cur.properties.v0=Math.min(cur.properties.v0,v);cur.properties.q1=q}
+     else{cur={type:'Feature',properties:{lo,hi,c,v0:v,v1:v,q0:q,q1:q,k,bh:h},geometry:{type:'Polygon',coordinates:[poly]}};out.push(cur)}}}}}
+ return {wn:{type:'FeatureCollection',features:WN},ws:{type:'FeatureCollection',features:WS},roofs:{type:'FeatureCollection',features:R}}}
+const cls=(key,v)=>{if(v<0)return -1;const p=PAL[key==='n'?'noise':'sun'],f=key==='n'?10:60;let i=0;while(i<p.b.length&&v>=p.b[i]*f)i++;return i};
+// colors from the values: noise in 0.1 dB, sunlight in minutes, -1 = no value
+function colExpr(k,prop){const p=PAL[k],e=['match',['get',prop||'c']];p.c.forEach((c,i)=>e.push(i,c));e.push('#9a9a9a');return e}
+const ZW=15.8;   // façades are drawn from this zoom; below it, buildings take one color
+const roofCol=k=>['step',['zoom'],colExpr(k,k==='noise'?'cn':'cs'),ZW,'#d7d7d7'];
+function load(ai,done){if(D3[ai])return done();const sc=document.createElement('script');sc.src='d3/area'+ai+'.js';sc.onload=done;document.head.appendChild(sc)}
 function show(ai){if(ai===CUR)return;document.getElementById('busy').style.display='block';
- setTimeout(()=>{const d=build(ai);map.getSource('walls').setData(d.walls);map.getSource('roofs').setData(d.roofs);CUR=ai;const a=BLOCKS[ai];
-  map.jumpTo({center:[(a.west+a.east)/2,(a.south+a.north)/2],zoom:16.3,pitch:60,bearing:-20});document.getElementById('busy').style.display='none'},30)}
-function legend(){const p=PAL[V];document.getElementById('leg').innerHTML='<div class="t">'+p.t+'</div>'+p.c.map((c,i)=>'<div><i style="background:'+c+'"></i>'+p.lab[i]+'</div>').join('')+'<div><i style="background:#9a9a9a"></i>no value</div><div><i style="background:#d7d7d7"></i>roof</div>'}
+ load(ai,()=>setTimeout(()=>{const d=build(ai);map.getSource('wn').setData(d.wn);map.getSource('ws').setData(d.ws);map.getSource('roofs').setData(d.roofs);CUR=ai;const a=D3[ai];
+  map.jumpTo({center:[(a.west+a.east)/2,(a.south+a.north)/2],zoom:16.3,pitch:60,bearing:-20});document.getElementById('busy').style.display='none'},30))}
+function legend(){const p=PAL[V];document.getElementById('leg').innerHTML='<div class="t">'+p.t+'</div>'+p.c.map((c,i)=>'<div><i style="background:'+c+'"></i>'+p.lab[i]+'</div>').join('')+'<div><i style="background:#9a9a9a"></i>no value</div><div><i style="background:#d7d7d7"></i>roof</div><div class="n">Zoomed out, each building takes the color of its '+(V==='noise'?'loudest':'south')+' façade at 4 m.</div>'}
 map.on('load',()=>{
- map.addSource('walls',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('roofs',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'roofs',type:'fill-extrusion',source:'roofs',paint:{'fill-extrusion-color':'#d7d7d7','fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':1}});
- map.addLayer({id:'walls',type:'fill-extrusion',source:'walls',paint:{'fill-extrusion-color':['get','cn'],'fill-extrusion-height':['get','hi'],'fill-extrusion-base':['get','lo'],'fill-extrusion-opacity':1}});
+ map.addSource('wn',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('ws',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('roofs',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'roofs',type:'fill-extrusion',source:'roofs',paint:{'fill-extrusion-color':roofCol('noise'),'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':1}});
+ for(const [id,k] of [['wn','noise'],['ws','sun']])map.addLayer({id,type:'fill-extrusion',source:id,minzoom:ZW,layout:{visibility:k==='noise'?'visible':'none'},paint:{'fill-extrusion-color':colExpr(k),'fill-extrusion-height':['get','hi'],'fill-extrusion-base':['get','lo'],'fill-extrusion-opacity':1}});
  show(0);legend()});
-document.querySelectorAll('input[name=v]').forEach(r=>r.onchange=()=>{V=r.value;map.setPaintProperty('walls','fill-extrusion-color',['get',V==='noise'?'cn':'cs']);legend()});
-map.on('click','walls',e=>{const p=e.features[0].properties;new maplibregl.Popup().setLngLat(e.lngLat).setHTML('<b>'+p.o+' façade</b>, band '+(+p.lo).toFixed(1)+'–'+(+p.hi).toFixed(1)+' m (value at '+p.hz+' m)<br>Noise: '+(p.n==null||p.n==='null'?'–':(+p.n).toFixed(1)+' dB')+'<br>Sunlight: '+(p.s==null||p.s==='null'?'–':(+p.s).toFixed(2)+' h')+'<br><small>Building height '+p.bh+' m</small>').addTo(map)});
-map.on('mouseenter','walls',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','walls',()=>map.getCanvas().style.cursor='');
-const ab=document.getElementById('areas');ab.innerHTML='Districts: ';BLOCKS.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.name.replace(/^(Tokyo|Osaka): /,'$1, ');b.onclick=()=>show(i);ab.appendChild(b)});
+document.querySelectorAll('input[name=v]').forEach(r=>r.onchange=()=>{V=r.value;map.setLayoutProperty('wn','visibility',V==='noise'?'visible':'none');map.setPaintProperty('roofs','fill-extrusion-color',roofCol(V));map.setLayoutProperty('ws','visibility',V==='sun'?'visible':'none');legend()});
+map.on('click','roofs',e=>{if(map.getZoom()>=ZW)return;const p=e.features[0].properties;new maplibregl.Popup().setLngLat(e.lngLat).setHTML('<b>Building</b>, height '+p.h+' m<br>Loudest façade at 4 m: '+(p.vn<0?'–':(p.vn/10).toFixed(1)+' dB')+'<br>South façade at 4 m: '+(p.vs<0?'–':(p.vs/60).toFixed(2)+' h')+'<br><small>Zoom in to see each façade</small>').addTo(map)});
+for(const id of ['wn','ws']){map.on('click',id,e=>{const p=e.features[0].properties,nz=id==='wn',f=x=>nz?(x/10).toFixed(1)+' dB':(x/60).toFixed(2)+' h',hz=HS[p.q0]+(p.q1>p.q0?'–'+HS[p.q1]:'');
+ new maplibregl.Popup().setLngLat(e.lngLat).setHTML('<b>'+['N','NE','E','SE','S','SW','W','NW'][p.k]+' façade</b>, '+(+p.lo).toFixed(1)+'–'+(+p.hi).toFixed(1)+' m<br>'+(nz?'Noise':'Sunlight')+' at '+hz+' m: '+(p.v0<0?'–':(p.v0===p.v1?f(p.v0):f(p.v0)+' to '+f(p.v1)))+'<br><small>Building height '+p.bh+' m</small>').addTo(map)});
+ map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='')}
+const ab=document.getElementById('areas');ab.innerHTML='Districts: ';D3_AREAS.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.name.replace(/^(Tokyo|Osaka): /,'$1, ');b.onclick=()=>show(i);ab.appendChild(b)});
 document.getElementById('hide').onclick=()=>{const d=document.getElementById('desc');const s=d.style.display==='none';d.style.display=s?'':'none';document.getElementById('hide').textContent=s?'–':'+'};
 if(window.innerWidth<600){document.getElementById('desc').style.display='none';document.getElementById('hide').textContent='+'}
 </script>
