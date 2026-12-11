@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Façade noise and sunlight: 3D view of PLATEAU buildings</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="">
+<style>
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;color:#222}
+#map{position:absolute;inset:0}
+.panel{position:absolute;z-index:2;background:rgba(255,255,255,.95);border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3);padding:10px 12px}
+#ctl{top:10px;left:10px;max-width:330px}
+#ctl h1{font-size:15px;margin:0 0 6px}#ctl p{margin:4px 0;font-size:12px;color:#444;line-height:1.4}
+.row{margin:7px 0}.btns button{font-size:12px;margin:2px 2px 0 0;padding:2px 6px;border:1px solid #bbb;background:#fafafa;border-radius:3px;cursor:pointer}
+#leg{bottom:30px;left:10px;font-size:12px}#leg .t{font-weight:600;margin-bottom:4px}
+#leg i{display:inline-block;width:16px;height:12px;margin-right:5px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15)}
+#hide{position:absolute;right:6px;top:4px;border:0;background:none;font-size:16px;cursor:pointer;color:#666}
+#busy{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;display:none}
+@media (max-width:600px){#ctl{left:10px;right:10px;top:auto;bottom:10px;max-width:none;font-size:13px}#leg{bottom:auto;top:10px;left:10px;right:auto;font-size:10px;padding:5px 7px;max-width:55%}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="ctl" class="panel">
+<button id="hide" title="Hide or show the description">–</button>
+<h1>3D view of the façade estimates</h1>
+<div id="desc"><p>Buildings of the 3D city model PLATEAU (LOD1) in four districts, with no vertical exaggeration. Each façade is colored by its estimate in height bands around the nine calculation heights (1.5 to 50 m). Drag to move; right-drag or two-finger drag to rotate and tilt. <a href="./">2D map of the seven cities</a></p></div>
+<div class="row"><label><input type="radio" name="v" value="noise" checked> Nighttime road noise (<i>L</i><sub>night</sub>)</label><br><label><input type="radio" name="v" value="sun"> Winter-solstice direct sunlight</label></div>
+<div class="row btns" id="areas"></div>
+</div>
+<div id="leg" class="panel"></div>
+<div id="busy" class="panel">Building the 3D model…</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin=""></script>
+<script src="blocks_data.js"></script>
+<script>
+'use strict';
+const HS=[1.5,4,7.5,10.5,13.5,18,25.5,36,50], EDGE=[0,3,6,9,12,15.75,21.75,30.75,43,1e9];   // height bands around the calculation heights
+const PAL={noise:{c:['#f2f0e6','#fee8a0','#fdc46b','#f58b4c','#d9442f','#8f1023'],b:[45,50,55,60,65],lab:['<45','45–50','50–55','55–60','60–65','≥65'],t:'Nighttime noise at each façade (dB)'},
+ sun:{c:['#3b4a5a','#5d7a8c','#8fb0b8','#cfdcc0','#f4e7a1','#f6c945','#e89a12'],b:[1e-6,1,2,3,4,5],lab:['0','0–1','1–2','2–3','3–4','4–5','≥5'],t:'Direct sunlight at each façade on the winter solstice (hours)'}};
+let V='noise', CUR=-1;
+const col=(k,x)=>{const p=PAL[k];let i=0;while(i<p.b.length&&x>=p.b[i])i++;return p.c[i]};
+const map=new maplibregl.Map({container:'map',style:{version:8,sources:{gsi:{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],tileSize:256,maxzoom:18,
+  attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">GSI Tiles</a> | Buildings: <a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">PLATEAU</a> (MLIT), processed by the author'}},
+  layers:[{id:'bg',type:'background',paint:{'background-color':'#e8e8e8'}},{id:'gsi',type:'raster',source:'gsi'}]},center:[139.7243,35.7111],zoom:16.3,pitch:60,bearing:-20,maxPitch:80});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
+// walls: a strip 0.8 m wide outside each façade edge of 2 m or longer, cut into height bands; the band takes the value at its calculation height
+function build(ai){const a=BLOCKS[ai];const kx=111320*Math.cos(a.south*Math.PI/180),ky=110940;const W=[],R=[];
+ for(const b of a.b){const n=b[0].length/2,xs=b[0].slice(0,n).map(v=>a.west+v/1e6),ys=b[0].slice(n).map(v=>a.south+v/1e6),h=b[1];
+  R.push({type:'Feature',properties:{h},geometry:{type:'Polygon',coordinates:[xs.map((x,i)=>[x,ys[i]]).concat([[xs[0],ys[0]]])]}});
+  for(let i=0;i<n;i++){const j=(i+1)%n;const ex=(xs[j]-xs[i])*kx,ey=(ys[j]-ys[i])*ky,l=Math.hypot(ex,ey);if(l<2)continue;
+   const nx=ey/l,ny=-ex/l,k=Math.round(((Math.atan2(nx,ny)*180/Math.PI+360)%360)/45)%8,ox=nx*0.8/kx,oy=ny*0.8/ky;
+   const poly=[[xs[i],ys[i]],[xs[j],ys[j]],[xs[j]+ox,ys[j]+oy],[xs[i]+ox,ys[i]+oy],[xs[i],ys[i]]];
+   for(let q=0;q<9;q++){const lo=EDGE[q],hi=Math.min(EDGE[q+1],h);if(lo>=h)break;
+    let L=b[2].length?b[2][k*9+q]:-1;let S=-1;if(b[3].length){let qq=q;while(qq>=0&&(S=b[3][k*9+qq])<0)qq--}
+    W.push({type:'Feature',properties:{lo,hi,n:L<0?null:L/10,s:S<0?null:S/60,cn:L<0?'#9a9a9a':col('noise',L/10),cs:S<0?'#9a9a9a':col('sun',S/60),hz:HS[q],o:['N','NE','E','SE','S','SW','W','NW'][k],bh:h},geometry:{type:'Polygon',coordinates:[poly]}})}}}
+ return {walls:{type:'FeatureCollection',features:W},roofs:{type:'FeatureCollection',features:R}}}
+function show(ai){if(ai===CUR)return;document.getElementById('busy').style.display='block';
+ setTimeout(()=>{const d=build(ai);map.getSource('walls').setData(d.walls);map.getSource('roofs').setData(d.roofs);CUR=ai;const a=BLOCKS[ai];
+  map.jumpTo({center:[(a.west+a.east)/2,(a.south+a.north)/2],zoom:16.3,pitch:60,bearing:-20});document.getElementById('busy').style.display='none'},30)}
+function legend(){const p=PAL[V];document.getElementById('leg').innerHTML='<div class="t">'+p.t+'</div>'+p.c.map((c,i)=>'<div><i style="background:'+c+'"></i>'+p.lab[i]+'</div>').join('')+'<div><i style="background:#9a9a9a"></i>no value</div><div><i style="background:#d7d7d7"></i>roof</div>'}
+map.on('load',()=>{
+ map.addSource('walls',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addSource('roofs',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'roofs',type:'fill-extrusion',source:'roofs',paint:{'fill-extrusion-color':'#d7d7d7','fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':1}});
+ map.addLayer({id:'walls',type:'fill-extrusion',source:'walls',paint:{'fill-extrusion-color':['get','cn'],'fill-extrusion-height':['get','hi'],'fill-extrusion-base':['get','lo'],'fill-extrusion-opacity':1}});
+ show(0);legend()});
+document.querySelectorAll('input[name=v]').forEach(r=>r.onchange=()=>{V=r.value;map.setPaintProperty('walls','fill-extrusion-color',['get',V==='noise'?'cn':'cs']);legend()});
+map.on('click','walls',e=>{const p=e.features[0].properties;new maplibregl.Popup().setLngLat(e.lngLat).setHTML('<b>'+p.o+' façade</b>, band '+(+p.lo).toFixed(1)+'–'+(+p.hi).toFixed(1)+' m (value at '+p.hz+' m)<br>Noise: '+(p.n==null||p.n==='null'?'–':(+p.n).toFixed(1)+' dB')+'<br>Sunlight: '+(p.s==null||p.s==='null'?'–':(+p.s).toFixed(2)+' h')+'<br><small>Building height '+p.bh+' m</small>').addTo(map)});
+map.on('mouseenter','walls',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','walls',()=>map.getCanvas().style.cursor='');
+const ab=document.getElementById('areas');ab.innerHTML='Districts: ';BLOCKS.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.name.replace(/^(Tokyo|Osaka): /,'$1, ');b.onclick=()=>show(i);ab.appendChild(b)});
+document.getElementById('hide').onclick=()=>{const d=document.getElementById('desc');const s=d.style.display==='none';d.style.display=s?'':'none';document.getElementById('hide').textContent=s?'–':'+'};
+if(window.innerWidth<600){document.getElementById('desc').style.display='none';document.getElementById('hide').textContent='+'}
+</script>
+</body>
+</html>
