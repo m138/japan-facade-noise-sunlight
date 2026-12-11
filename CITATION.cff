@@ -9,6 +9,7 @@ license: MIT
 repository-code: "https://github.com/m138/japan-facade-noise-sunlight"
 version: "1.0.0"
 date-released: "2026-12-11"
+doi: "10.5281/zenodo.25075941"
 references:
   - type: dataset
     title: "Façade-level estimates of nighttime road traffic noise, winter-solstice sunlight, and openness for 4.9 million buildings in seven Japanese cities (PLATEAU, LOD1)"

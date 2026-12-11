@@ -76,4 +76,4 @@ Python 3.10 以降で、`pip install -r requirements.txt` を実行します。�
 
 ## 引用
 
-[CITATION.cff](CITATION.cff) をご覧ください。助成：JSPS科研費 JP24K01053。
+[CITATION.cff](CITATION.cff) をご覧ください。コードは Zenodo にも登録しています（https://doi.org/10.5281/zenodo.25075941 ）。助成：JSPS科研費 JP24K01053。

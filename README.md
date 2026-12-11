@@ -129,4 +129,4 @@ Traffic volumes: 2021 Road Traffic Census (Ministry of Land, Infrastructure, Tra
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff). Funding: JSPS KAKENHI Grant Number JP24K01053.
+See [CITATION.cff](CITATION.cff). The code is also archived on Zenodo: https://doi.org/10.5281/zenodo.25075941. Funding: JSPS KAKENHI Grant Number JP24K01053.
