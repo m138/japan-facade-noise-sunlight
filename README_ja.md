@@ -25,7 +25,7 @@
 
 **対話型の地図：https://m138.github.io/japan-facade-noise-sunlight/**（7都市の約100 mの区画ごとの値と、東京・大阪の4地区のすべての建物の外壁面ごとの値。高さを選べます）
 
-**3D表示：https://m138.github.io/japan-facade-noise-sunlight/3d.html**（約3 km四方の4地区のPLATEAUの建物を立体で表示し、外壁面を高さの段ごとに値で塗り分けたもの）
+**3D表示：https://m138.github.io/japan-facade-noise-sunlight/3d.html**（23区と大阪市のPLATEAUのすべての建物を立体で表示し、外壁面を高さの段ごとに値で塗り分けたもの）
 
 ![大阪市：外壁面の夜間騒音と冬至の日照の推計](maps/osaka.png)
 
@@ -40,7 +40,7 @@
 | `3_validation/` | 日照の計算（高さ地図による方法）と、多角形による計算・解析解との照合 |
 | `4_listing_analysis/` | 募集情報の抽出、建物・外壁面との対応づけ、同じ建物の中での回帰分析（利用許諾の必要なデータを使います） |
 | `5_pooling_across_cities/` | 都市ごとの推定値の併合（固定効果、変量効果） |
-| `6_figures/` | 都市全体の3D図、`maps/` の図、街区の3D図、対話型の地図と3D表示のデータ（`web_grid.py`、`web_blocks.py`、`web_blocks3d.py`） |
+| `6_figures/` | 都市全体の3D図、`maps/` の図、街区の3D図、対話型の地図と3D表示のデータ（`web_grid.py`、`web_blocks.py`、`web_tiles3d.py`） |
 | `7_supplement_tables/` | 外壁面の騒音の表の集計（都市別、高さ別） |
 | `maps/` | 7都市の図（PNG） |
 | `docs/` | 対話型の地図と3D表示（GitHub Pages） |

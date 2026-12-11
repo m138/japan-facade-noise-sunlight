@@ -27,7 +27,7 @@ Noise was calculated for buildings with a footprint of 10 m² or more.
 
 **Interactive map: https://m138.github.io/japan-facade-noise-sunlight/** (cells of about 100 m in the seven cities; every façade of every building in four districts of Tokyo and Osaka, at a selected height)
 
-**3D view: https://m138.github.io/japan-facade-noise-sunlight/3d.html** (the PLATEAU buildings of four districts of about 3 km × 3 km in 3D, with each façade colored by height band)
+**3D view: https://m138.github.io/japan-facade-noise-sunlight/3d.html** (every PLATEAU building of Tokyo (23 wards) and Osaka in 3D, with each façade colored by height band; the buildings are read in tiles of about 500 m around the view)
 
 ![Tokyo (23 wards): estimated façade nighttime noise and winter-solstice sunlight](maps/tokyo.png)
 
@@ -46,7 +46,7 @@ The values are model estimates. The façade noise estimates have not been compar
 | `3_validation/` | Comparison of the grid-based sunlight calculation with a polygon-based calculation and with an analytical solution |
 | `4_listing_analysis/` | Extraction of rental listings, matching to buildings and façades, and within-building regressions (needs licensed data; see below) |
 | `5_pooling_across_cities/` | Pooling of the city estimates (fixed effect and random effects) |
-| `6_figures/` | City-wide 3D views, the maps in `maps/`, a block-level 3D view, and the data of the interactive map and the 3D view (`web_grid.py`, `web_blocks.py`, `web_blocks3d.py`) |
+| `6_figures/` | City-wide 3D views, the maps in `maps/`, a block-level 3D view, and the data of the interactive map and the 3D view (`web_grid.py`, `web_blocks.py`, `web_tiles3d.py`) |
 | `7_supplement_tables/` | Summary of the façade noise tables by city and height |
 | `maps/` | Maps of the seven cities (PNG) |
 | `docs/` | Interactive map and 3D view (GitHub Pages) |
